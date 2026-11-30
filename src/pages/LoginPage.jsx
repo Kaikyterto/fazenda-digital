@@ -43,9 +43,7 @@ export function LoginPage({ onLoginSuccess }) {
       <div className="w-full max-w-md space-y-6">
         {/* Cabeçalho / Identidade do Sistema */}
         <div className="text-center space-y-2">
-          <span className="inline-block px-3 py-1 bg-emerald-100 text-emerald-900 text-xs font-black uppercase tracking-wider border-2 border-zinc-900 rounded-lg shadow-[2px_2px_0px_0px_#18181b]">
-            Gestão Agropecuária
-          </span>
+        
           <h1 className="text-3xl font-black text-zinc-900 tracking-tight">
             Acessar Fazenda
           </h1>
