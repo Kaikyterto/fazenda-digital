@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
-// Ajuste o import conforme o serviço de autenticação do seu projeto
-// import { authService } from "../services/auth";
+import { Link, useNavigate } from "react-router-dom";
+import { authService } from "../services/auth";
 
 export function LoginPage({ onLoginSuccess }) {
+  const navigate = useNavigate();
+
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [lembrar, setLembrar] = useState(false);
@@ -16,23 +17,17 @@ export function LoginPage({ onLoginSuccess }) {
     setLoading(true);
 
     try {
-      const payload = { email, senha };
-      console.log("Autenticando usuário:", payload);
+      const response = await authService.login(email, senha);
 
-      // Exemplo de integração com o seu backend:
-      // const response = await authService.login(payload);
-      // if (onLoginSuccess) onLoginSuccess(response);
-
-      // Simulação de resposta (remova ao conectar sua API)
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      if (onLoginSuccess) onLoginSuccess({ email });
+      if (onLoginSuccess) {
+        onLoginSuccess(response);
+      } else {
+        navigate("/");
+      }
     } catch (err) {
-      console.error("Erro ao realizar login:", err);
-      const mensagemErro =
-        err.response?.data?.message ||
-        err.message ||
-        "Credenciais inválidas. Verifique seu e-mail e senha.";
-      setErro(mensagemErro);
+      setErro(
+        err?.message || "Credenciais inválidas. Verifique seu e-mail e senha."
+      );
     } finally {
       setLoading(false);
     }
@@ -41,9 +36,7 @@ export function LoginPage({ onLoginSuccess }) {
   return (
     <div className="min-h-screen bg-zinc-50 flex flex-col justify-center items-center p-6">
       <div className="w-full max-w-md space-y-6">
-        {/* Cabeçalho / Identidade do Sistema */}
         <div className="text-center space-y-2">
-        
           <h1 className="text-3xl font-black text-zinc-900 tracking-tight">
             Acessar Fazenda
           </h1>
@@ -52,7 +45,6 @@ export function LoginPage({ onLoginSuccess }) {
           </p>
         </div>
 
-        {/* Card de Login */}
         <form
           onSubmit={handleLogin}
           className="bg-white border-2 border-zinc-900 shadow-[6px_6px_0px_0px_#18181b] p-8 rounded-xl space-y-5"
@@ -93,7 +85,7 @@ export function LoginPage({ onLoginSuccess }) {
                 href="#recuperar-senha"
                 onClick={(e) => {
                   e.preventDefault();
-                  alert("Fluxo de recuperação de senha");
+                  setErro("Fluxo de recuperação de senha ainda não disponível.");
                 }}
                 className="text-xs font-bold text-emerald-700 hover:underline"
               >

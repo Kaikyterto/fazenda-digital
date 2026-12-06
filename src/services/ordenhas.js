@@ -1,77 +1,129 @@
-const API_BASE_URL = "https://fazenda-digital-api.onrender.com/api/v1";
-export const FAZENDA_ID_PADRAO = "00000000-0000-0000-0000-000000000001";
+// src/services/ordenhas.js
+import { apiFetch, FAZENDA_PADRAO_ID } from "./api";
+import { authService } from "./auth";
+
+function normalizarTurno(turno) {
+  if (typeof turno !== "string") return turno;
+  const limpo = turno
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  if (limpo === "manha") return "MANHA";
+  if (limpo === "tarde") return "TARDE";
+  return turno.trim().toUpperCase();
+}
+
+function normalizarPayloadOrdenha(dadosOrdenha = {}, { incluirOperador = false } = {}) {
+  const usuario = authService.getUsuarioAtual();
+  const fazendaId = dadosOrdenha.fazendaId || usuario?.fazendaId || FAZENDA_PADRAO_ID;
+
+  const payload = {
+    fazendaId,
+    animalId: dadosOrdenha.animalId,
+    dataOrdenha: dadosOrdenha.dataOrdenha,
+    horaOrdenha: dadosOrdenha.horaOrdenha,
+    turno: normalizarTurno(dadosOrdenha.turno),
+    volumeLitros:
+      dadosOrdenha.volumeLitros !== undefined && dadosOrdenha.volumeLitros !== ""
+        ? Number(dadosOrdenha.volumeLitros)
+        : dadosOrdenha.volumeLitros,
+    temperatura:
+      dadosOrdenha.temperatura !== undefined &&
+      dadosOrdenha.temperatura !== "" &&
+      dadosOrdenha.temperatura !== null
+        ? Number(dadosOrdenha.temperatura)
+        : dadosOrdenha.temperatura ?? null,
+    observacao: dadosOrdenha.observacao ?? "",
+  };
+
+  if (incluirOperador || dadosOrdenha.operadorId !== undefined) {
+    payload.operadorId =
+      dadosOrdenha.operadorId !== undefined ? dadosOrdenha.operadorId : usuario?.id || null;
+  }
+
+  return payload;
+}
 
 export const ordenhaService = {
   async listar(filtros = {}) {
+    const usuario = authService.getUsuarioAtual();
     const {
-      fazendaId = FAZENDA_ID_PADRAO,
+      fazendaId = usuario?.fazendaId || FAZENDA_PADRAO_ID,
       animalId,
       dataInicial,
       dataFinal,
       page = 0,
       size = 20,
+      sort,
     } = typeof filtros === "string" ? { fazendaId: filtros } : filtros || {};
 
-    const url = new URL(`${API_BASE_URL}/ordenhas`);
-    url.searchParams.set("fazendaId", fazendaId);
-    url.searchParams.set("page", page);
-    url.searchParams.set("size", size);
+    const params = new URLSearchParams({
+      fazendaId,
+      page: String(page),
+      size: String(size),
+    });
 
-    if (animalId) url.searchParams.set("animalId", animalId);
-    if (dataInicial) url.searchParams.set("dataInicial", dataInicial);
-    if (dataFinal) url.searchParams.set("dataFinal", dataFinal);
+    if (animalId) params.set("animalId", animalId);
+    if (dataInicial) params.set("dataInicial", dataInicial);
+    if (dataFinal) params.set("dataFinal", dataFinal);
+    if (sort) params.set("sort", sort);
 
-    const res = await fetch(url.toString());
-    if (!res.ok) {
-      const erroJson = await res.json().catch(() => ({}));
-      throw new Error(erroJson.message || "Erro ao buscar histórico de ordenhas.");
+    const dados = await apiFetch(`/ordenhas?${params.toString()}`);
+    return Array.isArray(dados) ? dados : dados?.content || [];
+  },
+
+  async buscarPorId(id, fazendaId) {
+    if (!id) {
+      throw new Error("ID da ordenha é obrigatório.");
     }
-
-    const dados = await res.json();
-    return Array.isArray(dados) ? dados : dados.content || [];
+    const usuario = authService.getUsuarioAtual();
+    const params = new URLSearchParams({
+      fazendaId: fazendaId || usuario?.fazendaId || FAZENDA_PADRAO_ID,
+    });
+    return apiFetch(`/ordenhas/${id}?${params.toString()}`);
   },
 
   async criar(dadosOrdenha) {
-    const res = await fetch(`${API_BASE_URL}/ordenhas`, {
+    const payload = normalizarPayloadOrdenha(dadosOrdenha, { incluirOperador: true });
+    return apiFetch("/ordenhas", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(dadosOrdenha),
+      body: JSON.stringify(payload),
     });
-
-    if (res.status === 201) {
-      return res.json().catch(() => ({}));
-    }
-
-    const erroJson = await res.json().catch(() => ({}));
-
-    if (res.status === 400) {
-      throw new Error(
-        erroJson.message ||
-          "Dados inválidos. Verifique a quantidade em litros ou o turno."
-      );
-    }
-
-    if (res.status === 409) {
-      throw new Error(
-        erroJson.message ||
-          "Já existe uma ordenha registrada para este animal na mesma data e turno."
-      );
-    }
-
-    throw new Error(erroJson.message || "Erro ao registrar a ordenha.");
   },
 
-  async deletar(id, fazendaId = FAZENDA_ID_PADRAO) {
-    const url = new URL(`${API_BASE_URL}/ordenhas/${id}`);
-    url.searchParams.set("fazendaId", fazendaId);
+  async atualizar(id, dadosOrdenha, fazendaId) {
+    if (!id) {
+      throw new Error("ID da ordenha é obrigatório para atualizar.");
+    }
+    const usuario = authService.getUsuarioAtual();
+    const fazendaAlvo =
+      fazendaId || dadosOrdenha?.fazendaId || usuario?.fazendaId || FAZENDA_PADRAO_ID;
 
-    const res = await fetch(url.toString(), {
-      method: "DELETE",
+    const payload = normalizarPayloadOrdenha({
+      ...dadosOrdenha,
+      fazendaId: fazendaAlvo,
     });
 
-    if (!res.ok) {
-      const erroJson = await res.json().catch(() => ({}));
-      throw new Error(erroJson.message || "Erro ao excluir o registro de ordenha.");
+    const params = new URLSearchParams({ fazendaId: fazendaAlvo });
+    return apiFetch(`/ordenhas/${id}?${params.toString()}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async deletar(id, fazendaId) {
+    if (!id) {
+      throw new Error("ID da ordenha é obrigatório para excluir.");
     }
+    const usuario = authService.getUsuarioAtual();
+    const params = new URLSearchParams({
+      fazendaId: fazendaId || usuario?.fazendaId || FAZENDA_PADRAO_ID,
+    });
+
+    return apiFetch(`/ordenhas/${id}?${params.toString()}`, {
+      method: "DELETE",
+    });
   },
 };

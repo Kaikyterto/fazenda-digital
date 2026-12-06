@@ -1,73 +1,76 @@
+// src/services/animais.js
+import { apiFetch, FAZENDA_PADRAO_ID } from "./api";
+import { authService } from "./auth";
 
-const API_BASE_URL = "https://fazenda-digital-api.onrender.com/api/v1";
+function normalizarPayloadAnimal(dadosAnimal = {}, { incluirFazendaPadrao = false } = {}) {
+  const usuario = authService.getUsuarioAtual();
+  const payload = { ...dadosAnimal };
+
+  if (payload.fazendaId == null || payload.fazendaId === "") {
+    if (incluirFazendaPadrao) {
+      payload.fazendaId = usuario?.fazendaId || FAZENDA_PADRAO_ID;
+    } else if (usuario?.fazendaId) {
+      payload.fazendaId = usuario.fazendaId;
+    }
+  }
+
+  if (typeof payload.sexo === "string") {
+    payload.sexo = payload.sexo
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  }
+
+  if (typeof payload.status === "string") {
+    payload.status = payload.status
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, "_");
+  }
+
+  return payload;
+}
 
 export const animalService = {
-
   async listar() {
-    const response = await fetch(`${API_BASE_URL}/animals`);
-    if (!response.ok) {
-      throw new Error('Erro ao buscar a lista de animais.');
-    }
-    return response.json();
+    return apiFetch("/animals");
   },
-
 
   async buscarPorId(id) {
-    const response = await fetch(`${API_BASE_URL}/animals/${id}`);
-    if (!response.ok) {
-      if (response.status === 404) {
-        throw new Error('Animal não encontrado.');
-      }
-      throw new Error('Erro ao buscar os detalhes do animal.');
+    if (!id) {
+      throw new Error("ID do animal é obrigatório.");
     }
-    return response.json();
+    return apiFetch(`/animals/${id}`);
   },
 
- 
   async criar(dadosAnimal) {
-    const response = await fetch(`${API_BASE_URL}/animals`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(dadosAnimal),
+    const payload = normalizarPayloadAnimal(dadosAnimal, { incluirFazendaPadrao: true });
+    return apiFetch("/animals", {
+      method: "POST",
+      body: JSON.stringify(payload),
     });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || 'Erro ao cadastrar animal.');
-    }
-
-    return response.json();
   },
 
   async atualizar(id, dadosAnimal) {
-    const response = await fetch(`${API_BASE_URL}/animals/${id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(dadosAnimal),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || 'Erro ao atualizar dados do animal.');
+    if (!id) {
+      throw new Error("ID do animal é obrigatório para atualizar.");
     }
-
-    return response.json();
+    const payload = normalizarPayloadAnimal(dadosAnimal);
+    return apiFetch(`/animals/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
   },
 
-  
   async deletar(id) {
-    const response = await fetch(`${API_BASE_URL}/animals/${id}`, {
-      method: 'DELETE',
-    });
-
-    if (response.status === 204 || response.ok) {
-      return true;
+    if (!id) {
+      throw new Error("ID do animal é obrigatório para remover.");
     }
-
-    throw new Error('Erro ao remover o animal do sistema.');
+    return apiFetch(`/animals/${id}`, {
+      method: "DELETE",
+    });
   },
 };

@@ -1,17 +1,18 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-// Ajuste o import conforme o serviço de autenticação do seu projeto
-// import { authService } from "../services/auth";
+import { authService, ROLES } from "../services/auth";
+import { FAZENDA_PADRAO_ID } from "../services/api";
 
 export function RegisterPage({ onRegisterSuccess }) {
   const navigate = useNavigate();
 
   const [nome, setNome] = useState("");
-  const [nomeFazenda, setNomeFazenda] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [confirmarSenha, setConfirmarSenha] = useState("");
-  
+  const [role, setRole] = useState(ROLES.FAZENDEIRO);
+  const [fazendaId, setFazendaId] = useState(FAZENDA_PADRAO_ID);
+
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
 
@@ -32,34 +33,21 @@ export function RegisterPage({ onRegisterSuccess }) {
     setLoading(true);
 
     try {
-      const payload = {
+      const response = await authService.register({
         nome,
-        nomeFazenda,
         email,
         senha,
-      };
+        role,
+        fazendaId: fazendaId.trim() || FAZENDA_PADRAO_ID,
+      });
 
-      console.log("Cadastrando produtor:", payload);
-
-      // Exemplo de integração com o seu backend:
-      // const response = await authService.register(payload);
-      // if (onRegisterSuccess) onRegisterSuccess(response);
-
-      // Simulação de resposta (remova ao conectar sua API)
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      
       if (onRegisterSuccess) {
-        onRegisterSuccess({ nome, email });
+        onRegisterSuccess(response);
       } else {
-        navigate("/login");
+        navigate("/");
       }
     } catch (err) {
-      console.error("Erro ao criar conta:", err);
-      const mensagemErro =
-        err.response?.data?.message ||
-        err.message ||
-        "Não foi possível concluir o cadastro. Tente novamente.";
-      setErro(mensagemErro);
+      setErro(err?.message || "Não foi possível concluir o cadastro. Tente novamente.");
     } finally {
       setLoading(false);
     }
@@ -68,18 +56,15 @@ export function RegisterPage({ onRegisterSuccess }) {
   return (
     <div className="min-h-screen bg-zinc-50 flex flex-col justify-center items-center p-6">
       <div className="w-full max-w-md space-y-6">
-        {/* Cabeçalho */}
         <div className="text-center space-y-2">
-
           <h1 className="text-3xl font-black text-zinc-900 tracking-tight">
             Criar Conta
           </h1>
           <p className="text-sm text-zinc-600 font-medium">
-            Cadastre sua fazenda para começar o controle do rebanho e ordenhas.
+            Cadastre sua conta para começar o controle do rebanho e ordenhas.
           </p>
         </div>
 
-        {/* Card de Cadastro */}
         <form
           onSubmit={handleRegister}
           className="bg-white border-2 border-zinc-900 shadow-[6px_6px_0px_0px_#18181b] p-8 rounded-xl space-y-4"
@@ -102,25 +87,7 @@ export function RegisterPage({ onRegisterSuccess }) {
               type="text"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              placeholder="Ex: João da Silva"
-              required
-              className="w-full px-3.5 py-2.5 border-2 border-zinc-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium text-zinc-900 placeholder:text-zinc-400"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="nomeFazenda"
-              className="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1.5"
-            >
-              Nome da Fazenda
-            </label>
-            <input
-              id="nomeFazenda"
-              type="text"
-              value={nomeFazenda}
-              onChange={(e) => setNomeFazenda(e.target.value)}
-              placeholder="Ex: Fazenda Boa Vista"
+              placeholder="Ex: Luiz Fazendeiro"
               required
               className="w-full px-3.5 py-2.5 border-2 border-zinc-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium text-zinc-900 placeholder:text-zinc-400"
             />
@@ -138,10 +105,49 @@ export function RegisterPage({ onRegisterSuccess }) {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="produtor@fazenda.com.br"
+              placeholder="luiz@fazenda.com"
               required
               className="w-full px-3.5 py-2.5 border-2 border-zinc-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium text-zinc-900 placeholder:text-zinc-400"
             />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="role"
+                className="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1.5"
+              >
+                Perfil (Role)
+              </label>
+              <select
+                id="role"
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                className="w-full px-3.5 py-2.5 border-2 border-zinc-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium text-zinc-900 bg-white"
+              >
+                <option value={ROLES.FAZENDEIRO}>Fazendeiro</option>
+                <option value={ROLES.OPERADOR}>Operador</option>
+                <option value={ROLES.VETERINARIO}>Veterinário</option>
+                <option value={ROLES.ADMIN}>Admin</option>
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="fazendaId"
+                className="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1.5"
+              >
+                ID da Fazenda
+              </label>
+              <input
+                id="fazendaId"
+                type="text"
+                value={fazendaId}
+                onChange={(e) => setFazendaId(e.target.value)}
+                placeholder={FAZENDA_PADRAO_ID}
+                className="w-full px-3.5 py-2.5 border-2 border-zinc-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium text-xs text-zinc-900 placeholder:text-zinc-400"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -191,7 +197,6 @@ export function RegisterPage({ onRegisterSuccess }) {
           </button>
         </form>
 
-        {/* Link para Login */}
         <p className="text-center text-xs font-medium text-zinc-600">
           Já possui uma conta?{" "}
           <Link
