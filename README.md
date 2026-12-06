@@ -29,10 +29,13 @@ No desenvolvimento local, configure em `.env.local` e execute `npm run dev`:
 CV_STREAM_URL=http://127.0.0.1:8081/stream.mjpg
 ```
 
-No Vercel, defina `CV_STREAM_URL` no ambiente Preview ou Production com a URL
-HTTPS completa do serviço de CV, incluindo `/stream.mjpg`, e faça um novo deploy.
-Se essa variável estiver ausente, o proxy não é criado e a tela informa que o
-sinal está indisponível sem afetar as outras rotas. Quando houver transmissão,
-o Vercel encaminha `/api/camera-stream` para o CV. Se a fonte for um replay,
+Na branch temporária `feat/demo-stream-hardcoded`, o Preview usa um endereço
+HTTPS de túnel gravado em `vercel.mjs`, apenas para a demonstração. O endereço
+é público e temporário: qualquer pessoa com o link pode ver o replay enquanto o
+túnel estiver ligado, e o stream para quando o processo do túnel encerrar. Para
+uso contínuo, remova esse endereço e configure `CV_STREAM_URL` no ambiente
+Preview ou Production da Vercel com a URL HTTPS completa do serviço de CV,
+incluindo `/stream.mjpg`. Se a fonte estiver fora do ar, a página informa que o
+sinal está indisponível sem afetar as outras rotas. Se a fonte for um replay,
 identifique-a como tal na apresentação. Consulte o
 [guia do serviço CV](https://github.com/PED-LCN/fazenda-digital-cv/blob/main/docs/TRANSMISSAO_VIDEO.md).
