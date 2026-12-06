@@ -15,3 +15,24 @@ The React Compiler is not enabled on this template because of its impact on dev 
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
 # fazenda-digital
+
+## Transmissão da câmera
+
+A rota `/camera` consome o proxy same-origin `/api/camera-stream`. Assim, o
+navegador não precisa acessar diretamente o host do CV nem depende de CORS.
+Se a fonte estiver desligada ou ainda não configurada, a página continua
+carregando e mostra o estado de sinal indisponível.
+
+No desenvolvimento local, configure em `.env.local` e execute `npm run dev`:
+
+```dotenv
+CV_STREAM_URL=http://127.0.0.1:8081/stream.mjpg
+```
+
+No Vercel, defina `CV_STREAM_URL` no ambiente Preview ou Production com a URL
+HTTPS completa do serviço de CV, incluindo `/stream.mjpg`, e faça um novo deploy.
+Se essa variável estiver ausente, o proxy não é criado e a tela informa que o
+sinal está indisponível sem afetar as outras rotas. Quando houver transmissão,
+o Vercel encaminha `/api/camera-stream` para o CV. Se a fonte for um replay,
+identifique-a como tal na apresentação. Consulte o
+[guia do serviço CV](https://github.com/PED-LCN/fazenda-digital-cv/blob/main/docs/TRANSMISSAO_VIDEO.md).
