@@ -18,16 +18,21 @@ If you are developing a production application, we recommend using TypeScript wi
 
 ## Transmissão da câmera
 
-A rota `/camera` exibe os quadros MJPEG do CV. No desenvolvimento local,
-configure a variável abaixo em `.env.local` e execute `npm run dev`.
+A rota `/camera` consome o proxy same-origin `/api/camera-stream`. Assim, o
+navegador não precisa acessar diretamente o host do CV nem depende de CORS.
+Se a fonte estiver desligada ou ainda não configurada, a página continua
+carregando e mostra o estado de sinal indisponível.
+
+No desenvolvimento local, configure em `.env.local` e execute `npm run dev`:
 
 ```dotenv
-VITE_CV_STREAM_URL=http://127.0.0.1:8081/stream.mjpg
+CV_STREAM_URL=http://127.0.0.1:8081/stream.mjpg
 ```
 
-Na Vercel, defina `VITE_CV_STREAM_URL` para o ambiente Preview ou Production
-com a URL HTTPS completa do serviço de CV, incluindo `/stream.mjpg`. Faça um
-novo deploy após alterar o valor. Abra a URL direta no navegador antes de
-testar a página. Se a fonte for um replay, identifique-a como tal na apresentação.
-A variável é pública e deve conter somente o endereço. Consulte o
-[guia do serviço CV](https://github.com/PED-LCN/fazenda-digital-cv/blob/feat/streaming-mjpeg/docs/TRANSMISSAO_VIDEO.md).
+No Vercel, defina `CV_STREAM_URL` no ambiente Preview ou Production com a URL
+HTTPS completa do serviço de CV, incluindo `/stream.mjpg`, e faça um novo deploy.
+Se essa variável estiver ausente, o proxy não é criado e a tela informa que o
+sinal está indisponível sem afetar as outras rotas. Quando houver transmissão,
+o Vercel encaminha `/api/camera-stream` para o CV. Se a fonte for um replay,
+identifique-a como tal na apresentação. Consulte o
+[guia do serviço CV](https://github.com/PED-LCN/fazenda-digital-cv/blob/main/docs/TRANSMISSAO_VIDEO.md).
