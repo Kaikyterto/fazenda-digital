@@ -1,8 +1,5 @@
-import process from 'node:process'
-
 // Temporário para o Preview da demonstração; remover antes do uso contínuo.
-const demoStreamUrl = 'https://lanka-podcasts-warehouse-auckland.trycloudflare.com/stream.mjpg'
-const streamUrl = process.env.CV_STREAM_URL?.trim() || demoStreamUrl
+const streamUrl = 'https://lanka-podcasts-warehouse-auckland.trycloudflare.com/stream.mjpg'
 
 const rewrites = []
 
