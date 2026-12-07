@@ -18,7 +18,8 @@ If you are developing a production application, we recommend using TypeScript wi
 
 ## Transmissão da câmera
 
-A rota `/camera` consome o proxy same-origin `/api/camera-stream`. Assim, o
+A rota `/camera` consome o proxy same-origin `/api/camera-stream` e consulta
+`/api/camera-status` para atualizar detecções, entradas e saídas. Assim, o
 navegador não precisa acessar diretamente o host do CV nem depende de CORS.
 Se a fonte estiver desligada ou ainda não configurada, a página continua
 carregando e mostra o estado de sinal indisponível.

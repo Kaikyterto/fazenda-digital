@@ -15,6 +15,11 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           rewrite: () => `${streamUrl.pathname}${streamUrl.search}`,
         },
+        '/api/camera-status': {
+          target: streamUrl.origin,
+          changeOrigin: true,
+          rewrite: () => '/status',
+        },
       },
     },
   }

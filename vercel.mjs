@@ -14,6 +14,10 @@ if (streamUrl) {
     source: '/api/camera-stream',
     destination: parsedStreamUrl.toString(),
   })
+  rewrites.push({
+    source: '/api/camera-status',
+    destination: new URL('/status', parsedStreamUrl).toString(),
+  })
 }
 
 rewrites.push({
