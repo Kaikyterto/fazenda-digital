@@ -22,7 +22,7 @@ export function LoginPage({ onLoginSuccess }) {
       if (onLoginSuccess) {
         onLoginSuccess(response);
       } else {
-        navigate("/");
+        navigate("/animais");
       }
     } catch (err) {
       setErro(
